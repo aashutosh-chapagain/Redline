@@ -1,0 +1,19 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run: iOS (Expo)",
+      "type": "shell",
+      "command": "npx expo run:ios",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "new" }
+    },
+    {
+      "label": "Run: Android (Expo)",
+      "type": "shell",
+      "command": "npx expo run:android",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "new" }
+    }
+  ]
+}
