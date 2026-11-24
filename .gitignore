@@ -42,3 +42,6 @@ yarn-error.*
 
 # local-only planning notes, not for the public repo
 /docs/build-plan.md
+
+# JetBrains IDE project files (Android Studio)
+.idea/
