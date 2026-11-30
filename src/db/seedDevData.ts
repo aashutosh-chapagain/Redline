@@ -1,8 +1,8 @@
 import { db } from './client';
 import { reports, sites, users } from './schema';
 
-const DEV_SITE_ID = 'dev-site-1';
-const DEV_USER_ID = 'dev-user-1';
+export const DEV_SITE_ID = 'dev-site-1';
+export const DEV_USER_ID = 'dev-user-1';
 
 function hoursAgo(hours: number): Date {
   return new Date(Date.now() - hours * 60 * 60 * 1000);

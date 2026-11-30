@@ -1,10 +1,12 @@
 import { FlashList } from '@shopify/flash-list';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '@/lib/theme';
 import { useReportList } from '@/features/reports/useReportList';
 import { REPORT_LIST_FILTER_LABELS } from '@/features/reports/groupReports';
 import type { Report } from '@/features/reports/groupReports';
+import { useRouter } from 'expo-router';
 
 type ListEntry =
   { kind: 'header'; key: string; title: string } | { kind: 'report'; key: string; report: Report };
@@ -65,7 +67,19 @@ function reportTitle(report: Report): string {
 }
 
 export default function ReportsScreen() {
-  const { filters, filter, setFilter, drafts, recent } = useReportList();
+  const { filters, filter, setFilter, drafts, recent, deleteReport } = useReportList();
+  const router = useRouter();
+
+  const confirmDeleteDraft = (report: Report) => {
+    Alert.alert(
+      'Delete draft?',
+      `"${reportTitle(report)}" will be permanently deleted. This can't be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => deleteReport(report.id) },
+      ],
+    );
+  };
 
   const listData: ListEntry[] = [];
   if (drafts.length > 0) {
@@ -139,7 +153,14 @@ export default function ReportsScreen() {
 
           if (report.status === 'draft') {
             return (
-              <View style={styles.draftCard}>
+              <Pressable
+                onPress={() =>
+                  router.push({ pathname: '/report/incident', params: { id: report.id } })
+                }
+                accessibilityRole="button"
+                accessibilityLabel={`Continue draft: ${reportTitle(report)}`}
+                style={styles.draftCard}
+              >
                 <View style={styles.draftCardBody}>
                   <Text style={styles.reportTitle}>{reportTitle(report)}</Text>
                   <Text style={styles.reportSubtitle}>
@@ -151,7 +172,15 @@ export default function ReportsScreen() {
                     {status.label}
                   </Text>
                 </View>
-              </View>
+                <Pressable
+                  onPress={() => confirmDeleteDraft(report)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Delete draft: ${reportTitle(report)}`}
+                  style={styles.deleteButton}
+                >
+                  <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
+                </Pressable>
+              </Pressable>
             );
           }
 
@@ -160,8 +189,8 @@ export default function ReportsScreen() {
               ? colors.severityHigh
               : colors.severityNeutral;
 
-          return (
-            <View style={styles.reportRow}>
+          const rowContent = (
+            <>
               <View style={[styles.accentBar, { backgroundColor: accentColor }]} />
               <View style={styles.reportBody}>
                 <Text style={styles.reportTitle}>{reportTitle(report)}</Text>
@@ -173,8 +202,27 @@ export default function ReportsScreen() {
               <View style={[styles.statusPill, { backgroundColor: status.background }]}>
                 <Text style={[styles.statusPillText, { color: status.text }]}>{status.label}</Text>
               </View>
-            </View>
+            </>
           );
+
+          const isEditable = report.status === 'queued' || report.status === 'failed';
+
+          if (isEditable) {
+            return (
+              <Pressable
+                onPress={() =>
+                  router.push({ pathname: '/report/incident', params: { id: report.id } })
+                }
+                accessibilityRole="button"
+                accessibilityLabel={`Edit report: ${reportTitle(report)}`}
+                style={styles.reportRow}
+              >
+                {rowContent}
+              </Pressable>
+            );
+          }
+
+          return <View style={styles.reportRow}>{rowContent}</View>;
         }}
       />
 
@@ -183,6 +231,7 @@ export default function ReportsScreen() {
           accessibilityRole="button"
           accessibilityLabel="Report incident"
           style={styles.primaryAction}
+          onPress={() => router.push('/report/incident')}
         >
           <Text style={styles.primaryActionText}>+ Report incident</Text>
         </Pressable>
@@ -294,6 +343,12 @@ const styles = StyleSheet.create({
   draftCardBody: {
     flex: 1,
     marginRight: 12,
+  },
+  deleteButton: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   reportRow: {
     flexDirection: 'row',
