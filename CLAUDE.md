@@ -73,7 +73,9 @@ docs/                     requirements, build plan, decisions/
 
 **Never lose a report.** A report is deleted from the phone only after the server confirms it. Crashes, app kills, sign-out and failed syncs must never lose data.
 
-**Report lifecycle (local only):** `draft → queued → syncing → synced`, with `syncing → queued` on error (retry with backoff: 10 s, 30 s, 2 min, 10 min) and `syncing → failed` after 5 attempts. `failed → queued` when the user taps Retry. Synced reports are read-only. The server has no status column.
+**Report lifecycle (local only):** `draft → queued → syncing → synced`, with `syncing → queued` on error (retry with backoff: 10 s, 30 s, 2 min, 10 min) and `syncing → failed` after 5 attempts. `failed → queued` when the user taps Retry. The server has no status column.
+
+**Editable statuses.** `draft`, `queued` and `failed` reports can be re-opened and edited (nothing's confirmed server-side yet). `syncing` and `synced` reports cannot: `synced` because it's confirmed server-side and read-only by design; `syncing` because an edit made while the row is mid-upload could be silently dropped if the upload finishes using the pre-edit values it already read.
 
 **IDs.** Reports and photos get UUIDs on the phone. The server ignores a second upload with the same UUID.
 
