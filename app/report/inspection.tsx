@@ -13,7 +13,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '@/lib/theme';
 import { INSPECTION_RESULTS, type InspectionResult } from '@/db/types';
+import { useCurrentSession } from '@/features/auth/useCurrentSession';
 import { useInspectionForm } from '@/features/reports/inspection/useInspectionForm';
+import { startIncidentFromInspection } from '@/features/reports/inspection/startIncidentFromInspection';
 import { usePhotosForReport } from '@/features/reports/shared/usePhotosForReport';
 
 const INSPECTION_RESULT_LABELS: Record<InspectionResult, string> = {
@@ -23,6 +25,7 @@ const INSPECTION_RESULT_LABELS: Record<InspectionResult, string> = {
 
 export default function InspectionReportScreen() {
   const router = useRouter();
+  const { siteId, userId } = useCurrentSession();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const {
     reportId,
@@ -46,6 +49,16 @@ export default function InspectionReportScreen() {
     if (result.success) {
       router.back();
     }
+  };
+
+  const handleStartIncident = async () => {
+    const incidentReportId = await startIncidentFromInspection({
+      inspectionReportId: reportId,
+      area,
+      siteId,
+      userId,
+    });
+    router.push({ pathname: '/report/incident', params: { id: incidentReportId } });
   };
 
   return (
@@ -99,6 +112,23 @@ export default function InspectionReportScreen() {
           </View>
           {errors.inspectionResult && (
             <Text style={styles.errorText}>{errors.inspectionResult}</Text>
+          )}
+
+          {inspectionResult === 'issues_found' && (
+            <View style={styles.calloutCard}>
+              <Text style={styles.calloutTitle}>Issue found. Report it as an incident?</Text>
+              <Text style={styles.calloutBody}>
+                The area and photos will be copied into a new incident report.
+              </Text>
+              <Pressable
+                onPress={handleStartIncident}
+                accessibilityRole="button"
+                accessibilityLabel="Start incident report"
+                style={styles.primaryAction}
+              >
+                <Text style={styles.primaryActionText}>Start incident report</Text>
+              </Pressable>
+            </View>
           )}
 
           <Text style={styles.label}>Notes (optional)</Text>
@@ -177,6 +207,15 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, fontWeight: '600', color: colors.text, marginTop: 16, marginBottom: 8 },
   helper: { fontSize: 13, color: colors.textMuted, marginBottom: 8 },
   errorText: { fontSize: 13, color: colors.errorText, marginTop: 4 },
+  calloutCard: {
+    borderWidth: 1,
+    borderColor: colors.errorBorder,
+    borderRadius: 10,
+    padding: 16,
+    marginTop: 12,
+  },
+  calloutTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: 4 },
+  calloutBody: { fontSize: 13, color: colors.textMuted, marginBottom: 12 },
   chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minHeight: 48,
