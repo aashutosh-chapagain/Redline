@@ -77,9 +77,11 @@ export default function InspectionReportScreen() {
             >
               <Text style={styles.backButtonText}>‹</Text>
             </Pressable>
-            <Text style={styles.title}>New Inspection</Text>
+            <Text style={styles.title}>{id ? 'Inspection' : 'New Inspection'}</Text>
           </View>
-          <Text style={styles.subtitle}>Draft saved on this phone</Text>
+          <Text style={styles.subtitle} numberOfLines={1} ellipsizeMode="tail">
+            {id ? area || 'Area not set yet' : 'Draft saved on this phone'}
+          </Text>
 
           <Text style={styles.label}>Area inspected</Text>
           <TextInput

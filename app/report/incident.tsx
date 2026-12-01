@@ -61,9 +61,13 @@ export default function IncidentReportScreen() {
             >
               <Text style={styles.backButtonText}>‹</Text>
             </Pressable>
-            <Text style={styles.title}>New Incident</Text>
+            <Text style={styles.title}>{id ? 'Incident' : 'New Incident'}</Text>
           </View>
-          <Text style={styles.subtitle}>Draft saved on this phone</Text>
+          <Text style={styles.subtitle} numberOfLines={1} ellipsizeMode="tail">
+            {id
+              ? `${category ?? 'No category yet'}${severity ? ` · ${severity}` : ''}`
+              : 'Draft saved on this phone'}
+          </Text>
 
           <Text style={styles.label}>Category</Text>
           <View style={styles.chipGrid}>

@@ -6,68 +6,22 @@ import { colors } from '@/lib/theme';
 import { useReportList } from '@/features/reports/useReportList';
 import { REPORT_LIST_FILTER_LABELS } from '@/features/reports/groupReports';
 import type { Report } from '@/features/reports/groupReports';
+import { STATUS_STYLES } from '@/features/reports/shared/statusDisplay';
+import {
+  formatRelativeTime,
+  formatReportTimestamp,
+} from '@/features/reports/shared/formatReportDate';
+import { reportEditRoute } from '@/features/reports/shared/reportEditRoute';
 import { useRouter } from 'expo-router';
 
 type ListEntry =
   { kind: 'header'; key: string; title: string } | { kind: 'report'; key: string; report: Report };
-
-const STATUS_STYLES: Record<Report['status'], { background: string; text: string; label: string }> =
-  {
-    draft: {
-      background: colors.statusDraftBackground,
-      text: colors.statusDraftText,
-      label: 'Draft',
-    },
-    queued: {
-      background: colors.statusQueuedBackground,
-      text: colors.statusQueuedText,
-      label: 'Queued',
-    },
-    syncing: {
-      background: colors.statusQueuedBackground,
-      text: colors.statusQueuedText,
-      label: 'Syncing',
-    },
-    synced: {
-      background: colors.statusSyncedBackground,
-      text: colors.statusSyncedText,
-      label: 'Synced',
-    },
-    failed: {
-      background: colors.statusFailedBackground,
-      text: colors.statusFailedText,
-      label: 'Failed',
-    },
-  };
-
-function formatRelativeTime(date: Date, now = new Date()): string {
-  const diffMin = Math.round((now.getTime() - date.getTime()) / 60000);
-  if (diffMin < 1) return 'just now';
-  if (diffMin < 60) return `${diffMin} min ago`;
-  const diffHours = Math.round(diffMin / 60);
-  if (diffHours < 24) return `${diffHours} hr ago`;
-  const diffDays = Math.round(diffHours / 24);
-  return `${diffDays} day${diffDays === 1 ? '' : 's'} ago`;
-}
-
-function formatReportTimestamp(date: Date, now = new Date()): string {
-  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-  if (date.toDateString() === now.toDateString()) return `Today ${time}`;
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) return `Yesterday ${time}`;
-  return `${date.toLocaleDateString([], { weekday: 'short' })} ${time}`;
-}
 
 function reportTitle(report: Report): string {
   if (report.type === 'inspection') {
     return `Inspection · ${report.inspectionResult === 'issues_found' ? 'Issues found' : 'No issues'}`;
   }
   return `${report.category ?? 'Incident · no category yet'}${report.severity ? ` · ${report.severity}` : ''}`;
-}
-
-function reportEditRoute(report: Report): '/report/incident' | '/report/inspection' {
-  return report.type === 'inspection' ? '/report/inspection' : '/report/incident';
 }
 
 export default function ReportsScreen() {
@@ -210,24 +164,16 @@ export default function ReportsScreen() {
             </>
           );
 
-          const isEditable = report.status === 'queued' || report.status === 'failed';
-
-          if (isEditable) {
-            return (
-              <Pressable
-                onPress={() =>
-                  router.push({ pathname: reportEditRoute(report), params: { id: report.id } })
-                }
-                accessibilityRole="button"
-                accessibilityLabel={`Edit report: ${reportTitle(report)}`}
-                style={styles.reportRow}
-              >
-                {rowContent}
-              </Pressable>
-            );
-          }
-
-          return <View style={styles.reportRow}>{rowContent}</View>;
+          return (
+            <Pressable
+              onPress={() => router.push({ pathname: '/report/[id]', params: { id: report.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`View report: ${reportTitle(report)}`}
+              style={styles.reportRow}
+            >
+              {rowContent}
+            </Pressable>
+          );
         }}
       />
 
