@@ -13,8 +13,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '@/lib/theme';
 import { INCIDENT_CATEGORIES, SEVERITIES } from '@/db/types';
-import { useIncidentForm } from '@/features/reports/useIncidentForm';
-import { usePhotosForReport } from '@/features/reports/usePhotosForReport';
+import { useIncidentForm } from '@/features/reports/incident/useIncidentForm';
+import { usePhotosForReport } from '@/features/reports/shared/usePhotosForReport';
 
 export default function IncidentReportScreen() {
   const router = useRouter();

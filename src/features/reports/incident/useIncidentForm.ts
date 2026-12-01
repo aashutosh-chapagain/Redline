@@ -7,9 +7,9 @@ import { useCurrentSession } from '@/features/auth/useCurrentSession';
 import {
   validateIncidentForm,
   type IncidentFormErrors,
-} from '@/features/reports/incidentFormValidation';
+} from '@/features/reports/incident/incidentFormValidation';
+import { useLocationCapture } from '@/features/reports/shared/useLocationCapture';
 import type { IncidentCategory, Severity } from '@/db/types';
-import * as Location from 'expo-location';
 
 export function useIncidentForm(existingReportId?: string) {
   const { siteId, userId } = useCurrentSession();
@@ -21,11 +21,10 @@ export function useIncidentForm(existingReportId?: string) {
   const [peopleInvolved, setPeopleInvolved] = useState('');
   const [errors, setErrors] = useState<IncidentFormErrors>({});
   const [locationText, setLocationText] = useState('');
-  const [latitude, setLatitude] = useState<number | null>(null);
-  const [longitude, setLongitude] = useState<number | null>(null);
-  const [locationAccuracyM, setLocationAccuracyM] = useState<number | null>(null);
-  const [locationStatus, setLocationStatus] = useState<'pending' | 'available' | 'unavailable'>(
-    'pending',
+
+  const { latitude, longitude, locationAccuracyM, locationStatus } = useLocationCapture(
+    reportId,
+    existingReportId,
   );
 
   useEffect(() => {
@@ -68,10 +67,6 @@ export function useIncidentForm(existingReportId?: string) {
       setDescription(existing.description ?? '');
       setPeopleInvolved(existing.peopleInvolved ?? '');
       setLocationText(existing.locationText ?? '');
-      setLatitude(existing.latitude);
-      setLongitude(existing.longitude);
-      setLocationAccuracyM(existing.locationAccuracyM);
-      setLocationStatus(existing.latitude !== null ? 'available' : 'unavailable');
     })();
   }, [existingReportId]);
 
@@ -92,39 +87,6 @@ export function useIncidentForm(existingReportId?: string) {
 
     return () => clearTimeout(timeout);
   }, [category, severity, description, peopleInvolved, locationText, reportId]);
-
-  useEffect(() => {
-    if (existingReportId) {
-      return;
-    }
-
-    (async () => {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (!permission.granted) {
-        setLocationStatus('unavailable');
-        return;
-      }
-
-      try {
-        const position = await Location.getCurrentPositionAsync();
-        setLatitude(position.coords.latitude);
-        setLongitude(position.coords.longitude);
-        setLocationAccuracyM(position.coords.accuracy);
-        setLocationStatus('available');
-
-        await db
-          .update(reports)
-          .set({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-            locationAccuracyM: position.coords.accuracy,
-          })
-          .where(eq(reports.id, reportId));
-      } catch {
-        setLocationStatus('unavailable');
-      }
-    })();
-  }, [reportId, existingReportId]);
 
   const submit = useCallback(async () => {
     const validationErrors = validateIncidentForm({ category, severity, description });

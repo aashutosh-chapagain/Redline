@@ -66,6 +66,10 @@ function reportTitle(report: Report): string {
   return `${report.category ?? 'Incident · no category yet'}${report.severity ? ` · ${report.severity}` : ''}`;
 }
 
+function reportEditRoute(report: Report): '/report/incident' | '/report/inspection' {
+  return report.type === 'inspection' ? '/report/inspection' : '/report/incident';
+}
+
 export default function ReportsScreen() {
   const { filters, filter, setFilter, drafts, recent, deleteReport } = useReportList();
   const router = useRouter();
@@ -133,6 +137,7 @@ export default function ReportsScreen() {
         keyExtractor={(item) => item.key}
         getItemType={(item) => item.kind}
         contentContainerStyle={styles.listContent}
+        maintainVisibleContentPosition={{ disabled: true }}
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Text style={styles.emptyStateText}>
@@ -155,7 +160,7 @@ export default function ReportsScreen() {
             return (
               <Pressable
                 onPress={() =>
-                  router.push({ pathname: '/report/incident', params: { id: report.id } })
+                  router.push({ pathname: reportEditRoute(report), params: { id: report.id } })
                 }
                 accessibilityRole="button"
                 accessibilityLabel={`Continue draft: ${reportTitle(report)}`}
@@ -211,7 +216,7 @@ export default function ReportsScreen() {
             return (
               <Pressable
                 onPress={() =>
-                  router.push({ pathname: '/report/incident', params: { id: report.id } })
+                  router.push({ pathname: reportEditRoute(report), params: { id: report.id } })
                 }
                 accessibilityRole="button"
                 accessibilityLabel={`Edit report: ${reportTitle(report)}`}
@@ -239,6 +244,7 @@ export default function ReportsScreen() {
           accessibilityRole="button"
           accessibilityLabel="Inspection"
           style={styles.secondaryAction}
+          onPress={() => router.push('/report/inspection')}
         >
           <Text style={styles.secondaryActionText}>Inspection</Text>
         </Pressable>
