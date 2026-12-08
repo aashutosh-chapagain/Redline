@@ -54,7 +54,8 @@ export default function ReportsScreen() {
       <View style={styles.header}>
         <View style={styles.headerRow}>
           <Text style={styles.title}>My reports</Text>
-          <View
+          <Pressable
+            onPress={() => router.push('/(tabs)/settings')}
             style={styles.settingsIcon}
             accessibilityLabel="Settings"
             accessibilityRole="button"

@@ -5,13 +5,16 @@ import { Text } from 'react-native';
 import { db } from '@/db/client';
 import migrations from '@/db/migrations/migrations';
 import { seedDevData } from '@/db/seedDevData';
+import { useSessionStore } from '@/features/auth/sessionStore';
 
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
+  const sessionStatus = useSessionStore((state) => state.status);
 
   useEffect(() => {
     if (success) {
       seedDevData();
+      useSessionStore.getState().initialize();
     }
   }, [success]);
 
@@ -19,7 +22,7 @@ export default function RootLayout() {
     return <Text>Database migration failed: {error.message}</Text>;
   }
 
-  if (!success) {
+  if (!success || sessionStatus === 'loading') {
     return null;
   }
 
