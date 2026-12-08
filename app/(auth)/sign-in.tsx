@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -14,8 +15,27 @@ import { colors } from '@/lib/theme';
 import { useSignInForm } from '@/features/auth/useSignInForm';
 
 export default function SignInScreen() {
-  const { email, setEmail, error, handleSubmit } = useSignInForm();
+  const router = useRouter();
+  const {
+    phase,
+    email,
+    setEmail,
+    code,
+    setCode,
+    submitting,
+    error,
+    sendCode,
+    verifyCode,
+    changeEmail,
+  } = useSignInForm();
   const [focused, setFocused] = useState(false);
+
+  const handleVerify = async () => {
+    const result = await verifyCode();
+    if (result.success) {
+      router.replace('/(auth)/select-site' as never);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -27,43 +47,106 @@ export default function SignInScreen() {
           <View style={styles.logo} />
 
           <Text style={styles.title}>Sign in to Redline</Text>
-          <Text style={styles.subtitle}>
-            Use your work email. We&rsquo;ll send you a 6-digit code, no password needed.
-          </Text>
 
-          <View style={styles.field}>
-            <Text style={styles.label}>Work email</Text>
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              placeholder="name@company.com.au"
-              placeholderTextColor={colors.textMuted}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              textContentType="emailAddress"
-              style={[styles.input, focused && styles.inputFocused]}
-              accessibilityLabel="Work email"
-            />
-            <Text style={styles.helper}>Only emails your company has added can sign in.</Text>
-          </View>
+          {phase === 'email' ? (
+            <>
+              <Text style={styles.subtitle}>
+                Use your work email. We&rsquo;ll send you a 6-digit code, no password needed.
+              </Text>
 
-          <Pressable
-            onPress={handleSubmit}
-            accessibilityRole="button"
-            accessibilityLabel="Send code"
-            style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-          >
-            <Text style={styles.buttonText}>Send code</Text>
-          </Pressable>
+              <View style={styles.field}>
+                <Text style={styles.label}>Work email</Text>
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  onFocus={() => setFocused(true)}
+                  onBlur={() => setFocused(false)}
+                  placeholder="name@company.com.au"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  textContentType="emailAddress"
+                  style={[styles.input, focused && styles.inputFocused]}
+                  accessibilityLabel="Work email"
+                  editable={!submitting}
+                />
+                <Text style={styles.helper}>Only emails your company has added can sign in.</Text>
+              </View>
 
-          {error && (
-            <View style={styles.errorCard} accessibilityRole="alert">
-              <Text style={styles.errorTitle}>Couldn&rsquo;t send the code</Text>
-              <Text style={styles.errorBody}>{error}</Text>
-            </View>
+              <Pressable
+                onPress={sendCode}
+                disabled={submitting}
+                accessibilityRole="button"
+                accessibilityLabel="Send code"
+                style={({ pressed }) => [
+                  styles.button,
+                  pressed && styles.buttonPressed,
+                  submitting && styles.buttonDisabled,
+                ]}
+              >
+                <Text style={styles.buttonText}>{submitting ? 'Sending…' : 'Send code'}</Text>
+              </Pressable>
+
+              {error && (
+                <View style={styles.errorCard} accessibilityRole="alert">
+                  <Text style={styles.errorTitle}>Couldn&rsquo;t send the code</Text>
+                  <Text style={styles.errorBody}>{error}</Text>
+                </View>
+              )}
+            </>
+          ) : (
+            <>
+              <Text style={styles.subtitle}>Enter the code we sent to {email}.</Text>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>Code</Text>
+                <TextInput
+                  value={code}
+                  onChangeText={setCode}
+                  placeholder="Code"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="number-pad"
+                  maxLength={10}
+                  style={[styles.input, focused && styles.inputFocused]}
+                  onFocus={() => setFocused(true)}
+                  onBlur={() => setFocused(false)}
+                  accessibilityLabel="Code"
+                  editable={!submitting}
+                />
+              </View>
+
+              <Pressable
+                onPress={handleVerify}
+                disabled={submitting}
+                accessibilityRole="button"
+                accessibilityLabel="Verify code"
+                style={({ pressed }) => [
+                  styles.button,
+                  pressed && styles.buttonPressed,
+                  submitting && styles.buttonDisabled,
+                ]}
+              >
+                <Text style={styles.buttonText}>{submitting ? 'Verifying…' : 'Verify code'}</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={changeEmail}
+                disabled={submitting}
+                accessibilityRole="button"
+                accessibilityLabel="Use a different email"
+                style={styles.linkButton}
+              >
+                <Text style={styles.linkButtonText}>Use a different email</Text>
+              </Pressable>
+
+              {error && (
+                <View style={styles.errorCard} accessibilityRole="alert">
+                  <Text style={styles.errorTitle}>Couldn&rsquo;t verify the code</Text>
+                  <Text style={styles.errorBody}>{error}</Text>
+                </View>
+              )}
+            </>
           )}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -142,10 +225,24 @@ const styles = StyleSheet.create({
   buttonPressed: {
     opacity: 0.85,
   },
+  buttonDisabled: {
+    opacity: 0.6,
+  },
   buttonText: {
     color: colors.primaryText,
     fontSize: 16,
     fontWeight: '700',
+  },
+  linkButton: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  linkButtonText: {
+    color: colors.primary,
+    fontSize: 15,
+    fontWeight: '600',
   },
   errorCard: {
     backgroundColor: colors.errorBackground,
