@@ -2,7 +2,11 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { photos, reports } from '@/db/schema';
 import { supabase } from '@/lib/supabase';
-import { getRemotePhotoPath, toPhotoPayload, toReportPayload } from '@/features/sync/payloadMapping';
+import {
+  getRemotePhotoPath,
+  toPhotoPayload,
+  toReportPayload,
+} from '@/features/sync/payloadMapping';
 
 type Report = typeof reports.$inferSelect;
 type Photo = typeof photos.$inferSelect;

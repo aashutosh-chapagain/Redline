@@ -118,13 +118,19 @@ describe('toPhotoPayload', () => {
 
 describe('getRemotePhotoPath', () => {
   it('uses the photo id and extension under the user id folder', () => {
-    const path = getRemotePhotoPath('user-1', makePhoto({ id: 'photo-9', localUri: 'file:///x/y.png' }));
+    const path = getRemotePhotoPath(
+      'user-1',
+      makePhoto({ id: 'photo-9', localUri: 'file:///x/y.png' }),
+    );
 
     expect(path).toBe('user-1/photo-9.png');
   });
 
   it('falls back to jpg when the local uri has no extension', () => {
-    const path = getRemotePhotoPath('user-1', makePhoto({ id: 'photo-9', localUri: 'file:///x/noext' }));
+    const path = getRemotePhotoPath(
+      'user-1',
+      makePhoto({ id: 'photo-9', localUri: 'file:///x/noext' }),
+    );
 
     expect(path).toBe('user-1/photo-9.jpg');
   });
