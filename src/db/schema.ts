@@ -73,6 +73,14 @@ export const reports = sqliteTable('reports', {
   syncedAt: integer('synced_at', { mode: 'timestamp_ms' }),
 });
 
+// Single-row table (id is always 'device') holding device-local
+// preferences that aren't part of the synced data model — starting with
+// which site the worker is currently reporting against (US-01, US-25).
+export const deviceSettings = sqliteTable('device_settings', {
+  id: text('id').primaryKey(),
+  currentSiteId: text('current_site_id').references(() => sites.id),
+});
+
 export const photos = sqliteTable('photos', {
   id: text('id').primaryKey(),
   reportId: text('report_id')
