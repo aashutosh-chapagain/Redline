@@ -1,0 +1,1 @@
+ALTER TABLE `reports` ADD `next_sync_attempt_at` integer;

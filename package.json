@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
+    "@react-native-community/netinfo": "12.0.1",
     "@shopify/flash-list": "2.3.2",
     "@supabase/supabase-js": "^2.120.0",
     "drizzle-orm": "^0.45.4",

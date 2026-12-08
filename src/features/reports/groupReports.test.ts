@@ -23,6 +23,7 @@ function makeReport(overrides: Partial<Report>): Report {
     status: 'draft',
     syncAttempts: 0,
     lastError: null,
+    nextSyncAttemptAt: null,
     createdAt: new Date('2026-11-01T10:00:00Z'),
     updatedAt: new Date('2026-11-01T10:00:00Z'),
     syncedAt: null,
