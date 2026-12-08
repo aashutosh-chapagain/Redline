@@ -4,16 +4,16 @@ import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Text } from 'react-native';
 import { db } from '@/db/client';
 import migrations from '@/db/migrations/migrations';
-import { seedDevData } from '@/db/seedDevData';
 import { useSessionStore } from '@/features/auth/sessionStore';
+import { useSyncTriggers } from '@/features/sync/useSyncTriggers';
 
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
   const sessionStatus = useSessionStore((state) => state.status);
+  useSyncTriggers();
 
   useEffect(() => {
     if (success) {
-      seedDevData();
       useSessionStore.getState().initialize();
     }
   }, [success]);

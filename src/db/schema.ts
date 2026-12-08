@@ -67,6 +67,9 @@ export const reports = sqliteTable('reports', {
   status: text('status', { enum: REPORT_STATUSES }).notNull().default('draft'),
   syncAttempts: integer('sync_attempts').notNull().default(0),
   lastError: text('last_error'),
+  // Backoff persists across app kills rather than resetting on relaunch —
+  // null means "eligible now".
+  nextSyncAttemptAt: integer('next_sync_attempt_at', { mode: 'timestamp_ms' }),
 
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),

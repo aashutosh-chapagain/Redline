@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { FlashList } from '@shopify/flash-list';
 import { Ionicons } from '@expo/vector-icons';
+import { useNetInfo } from '@react-native-community/netinfo';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '@/lib/theme';
@@ -12,6 +14,11 @@ import {
   formatReportTimestamp,
 } from '@/features/reports/shared/formatReportDate';
 import { reportEditRoute } from '@/features/reports/shared/reportEditRoute';
+import { useCurrentSiteName } from '@/features/auth/useCurrentSiteName';
+import { runSync } from '@/features/sync/runSync';
+import { reconcileSyncedReports } from '@/features/sync/reconcileSyncedReports';
+import { useQueuedCount } from '@/features/sync/useQueuedCount';
+import { getOfflineBannerText } from '@/features/sync/offlineBanner';
 import { useRouter } from 'expo-router';
 
 type ListEntry =
@@ -27,6 +34,18 @@ function reportTitle(report: Report): string {
 export default function ReportsScreen() {
   const { filters, filter, setFilter, drafts, recent, deleteReport } = useReportList();
   const router = useRouter();
+  const siteName = useCurrentSiteName();
+  const [refreshing, setRefreshing] = useState(false);
+  const netInfo = useNetInfo();
+  const queuedCount = useQueuedCount();
+  const offlineBannerText = getOfflineBannerText(netInfo.isConnected === true, queuedCount);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await runSync();
+    await reconcileSyncedReports();
+    setRefreshing(false);
+  };
 
   const confirmDeleteDraft = (report: Report) => {
     Alert.alert(
@@ -61,8 +80,14 @@ export default function ReportsScreen() {
             accessibilityRole="button"
           />
         </View>
-        <Text style={styles.subtitle}>Site: [SITE NAME] · change in Settings</Text>
+        <Text style={styles.subtitle}>Site: {siteName ?? '—'} · change in Settings</Text>
       </View>
+
+      {offlineBannerText && (
+        <View style={styles.offlineBanner}>
+          <Text style={styles.offlineBannerText}>{offlineBannerText}</Text>
+        </View>
+      )}
 
       <View style={styles.filters}>
         {filters.map((value) => {
@@ -93,6 +118,8 @@ export default function ReportsScreen() {
         getItemType={(item) => item.kind}
         contentContainerStyle={styles.listContent}
         maintainVisibleContentPosition={{ disabled: true }}
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Text style={styles.emptyStateText}>
@@ -221,6 +248,17 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: '700',
     color: colors.text,
+  },
+  offlineBanner: {
+    backgroundColor: colors.statusQueuedBackground,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+  offlineBannerText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.statusQueuedText,
+    textAlign: 'center',
   },
   settingsIcon: {
     width: 32,
