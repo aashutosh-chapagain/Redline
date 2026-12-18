@@ -72,5 +72,10 @@ export function usePhotosForReport(reportId: string) {
     [photoList.length, reportId],
   );
 
-  return { photos: photoList, addFromGallery, addFromCapture, canAddMore: photoList.length < MAX_PHOTOS };
+  return {
+    photos: photoList,
+    addFromGallery,
+    addFromCapture,
+    canAddMore: photoList.length < MAX_PHOTOS,
+  };
 }
