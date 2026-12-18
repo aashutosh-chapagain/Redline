@@ -1,6 +1,7 @@
 import 'react-native-url-polyfill/auto';
 import { createClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
+import { redact } from '@/lib/redactLogBody';
 
 const SecureStoreAdapter = {
   getItem: (key: string) => SecureStore.getItemAsync(key),
@@ -21,7 +22,8 @@ const supabaseUrl: string = rawSupabaseUrl;
 const supabaseKey: string = rawSupabaseKey;
 
 // Dev-build-only request/response logging — gated by __DEV__, never runs in
-// a production build.
+// a production build. Still redacts tokens/PII rather than relying on that
+// gate alone: a dev session can be screen-recorded or its logs shared.
 function loggingFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const start = Date.now();
   const method = init?.method ?? 'GET';
@@ -39,7 +41,7 @@ function loggingFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Res
       }
       console.log(
         `[supabase] ${method} ${path} -> ${response.status} (${Date.now() - start}ms)`,
-        body,
+        redact(body),
       );
       return response;
     },

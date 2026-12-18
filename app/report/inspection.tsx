@@ -42,7 +42,7 @@ export default function InspectionReportScreen() {
     errors,
     submit,
   } = useInspectionForm(id);
-  const { photos, addFromGallery } = usePhotosForReport(reportId);
+  const { photos, addFromGallery, canAddMore } = usePhotosForReport(reportId);
 
   const handleSubmit = async () => {
     const result = await submit();
@@ -165,10 +165,20 @@ export default function InspectionReportScreen() {
               <Image key={photo.id} source={{ uri: photo.localUri }} style={styles.photoThumb} />
             ))}
             <Pressable
+              onPress={() => router.push({ pathname: '/camera', params: { reportId } })}
+              disabled={!canAddMore}
+              accessibilityRole="button"
+              accessibilityLabel="Take photo"
+              style={[styles.secondaryAction, !canAddMore && styles.secondaryActionDisabled]}
+            >
+              <Text style={styles.secondaryActionText}>Take photo</Text>
+            </Pressable>
+            <Pressable
               onPress={addFromGallery}
+              disabled={!canAddMore}
               accessibilityRole="button"
               accessibilityLabel="Add from gallery"
-              style={styles.secondaryAction}
+              style={[styles.secondaryAction, !canAddMore && styles.secondaryActionDisabled]}
             >
               <Text style={styles.secondaryActionText}>From gallery</Text>
             </Pressable>
@@ -261,6 +271,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     paddingHorizontal: 16,
   },
+  secondaryActionDisabled: { opacity: 0.4 },
   secondaryActionText: { color: colors.text, fontSize: 16, fontWeight: '700' },
   primaryAction: {
     minHeight: 48,

@@ -9,7 +9,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.redline.app"
+      "bundleIdentifier": "com.aashutoshchapagain.redline"
     },
     "android": {
       "package": "com.redline.app",
@@ -19,7 +19,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["android.permission.CAMERA"]
     },
     "plugins": [
       "expo-router",
@@ -36,12 +37,13 @@
         "expo-image-picker",
         {
           "photosPermission": "Redline uses your photos to attach evidence to incident and inspection reports.",
-          "cameraPermission": false,
+          "cameraPermission": "Redline uses your camera to capture photo evidence for incident and inspection reports.",
           "microphonePermission": false
         }
       ],
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      "./plugins/withDisableUserScriptSandboxing.js"
     ],
     "experiments": {
       "typedRoutes": true
