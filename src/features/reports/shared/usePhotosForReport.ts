@@ -8,6 +8,12 @@ import { photos } from '@/db/schema';
 
 const MAX_PHOTOS = 5;
 
+type CapturedPhoto = {
+  path: string;
+  width: number;
+  height: number;
+};
+
 export function usePhotosForReport(reportId: string) {
   const { data } = useLiveQuery(db.select().from(photos).where(eq(photos.reportId, reportId)));
   const photoList = data ?? [];
@@ -44,5 +50,27 @@ export function usePhotosForReport(reportId: string) {
     }
   }, [photoList.length, reportId]);
 
-  return { photos: photoList, addFromGallery };
+  // low_quality is set by the caller once the live-guidance hint system
+  // (US-09/US-10) exists; manual captures from before that lands default
+  // to the schema's false rather than guessing.
+  const addFromCapture = useCallback(
+    async (photo: CapturedPhoto, lowQuality = false) => {
+      if (photoList.length >= MAX_PHOTOS) {
+        return;
+      }
+
+      await db.insert(photos).values({
+        id: Crypto.randomUUID(),
+        reportId,
+        localUri: `file://${photo.path}`,
+        width: photo.width,
+        height: photo.height,
+        lowQuality,
+        createdAt: new Date(),
+      });
+    },
+    [photoList.length, reportId],
+  );
+
+  return { photos: photoList, addFromGallery, addFromCapture, canAddMore: photoList.length < MAX_PHOTOS };
 }
