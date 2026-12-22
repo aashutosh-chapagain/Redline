@@ -17,9 +17,20 @@ class HybridPhotoQualityAnalyzer: HybridPhotoQualityAnalyzerSpec {
   private let targetHeight = 120
   private let minAnalysisInterval: TimeInterval = 0.1
 
+  // Weight given to each new reading. Sharpness and shake are noisy
+  // frame-to-frame (continuous autofocus hunting, tiny scene/texture shifts)
+  // even when the actual optical blur/motion hasn't changed — logged scores
+  // on a real phone showed sharpness swinging from ~5 to ~4000 across a few
+  // ~100ms reads of one unchanged, still, out-of-focus shot. Smoothing here
+  // keeps the hint from flickering instead of needing an unreasonably
+  // precise threshold.
+  private let smoothingFactor = 0.3
+
   private var lastAnalysisTime: TimeInterval = 0
   private var lastResult = FrameQualityScores(brightness: 0, clippedFraction: 0, sharpness: 0, shake: 0)
   private var previousSample: [UInt8]?
+  private var smoothedSharpness: Double?
+  private var smoothedShake: Double?
 
   func analyze(frame: any HybridFrameSpec) throws -> FrameQualityScores {
     let now = Date().timeIntervalSinceReferenceDate
@@ -78,17 +89,22 @@ class HybridPhotoQualityAnalyzer: HybridPhotoQualityAnalyzerSpec {
       let sampleCount = sampleWidth * sampleHeight
       let brightness = Double(sum) / Double(sampleCount)
       let clippedFraction = Double(clippedCount) / Double(sampleCount)
-      let sharpness = Self.laplacianVariance(sample, width: sampleWidth, height: sampleHeight)
+      let rawSharpness = Self.laplacianVariance(sample, width: sampleWidth, height: sampleHeight)
 
-      var shake: Double = 0
+      var rawShake: Double = 0
       if let previous = previousSample, previous.count == sample.count {
         var diffSum = 0
         for index in 0..<sample.count {
           diffSum += abs(Int(sample[index]) - Int(previous[index]))
         }
-        shake = Double(diffSum) / Double(sample.count)
+        rawShake = Double(diffSum) / Double(sample.count)
       }
       previousSample = sample
+
+      let sharpness = Self.smooth(previous: smoothedSharpness, new: rawSharpness, factor: smoothingFactor)
+      smoothedSharpness = sharpness
+      let shake = Self.smooth(previous: smoothedShake, new: rawShake, factor: smoothingFactor)
+      smoothedShake = shake
 
       let result = FrameQualityScores(
         brightness: brightness,
@@ -103,6 +119,11 @@ class HybridPhotoQualityAnalyzer: HybridPhotoQualityAnalyzerSpec {
       // known-good scores rather than spamming the worklet with errors.
       return lastResult
     }
+  }
+
+  private static func smooth(previous: Double?, new: Double, factor: Double) -> Double {
+    guard let previous = previous else { return new }
+    return factor * new + (1 - factor) * previous
   }
 
   private static func laplacianVariance(_ sample: [UInt8], width: Int, height: Int) -> Double {

@@ -1,6 +1,8 @@
 import { deriveQualityHint } from './qualityHint';
 
-const READY_SCORES = { brightness: 120, clippedFraction: 0, sharpness: 50, shake: 1 };
+// Representative of a real sharp, stable, well-lit frame (see qualityHint.ts
+// tuning note) rather than numbers near the thresholds.
+const READY_SCORES = { brightness: 120, clippedFraction: 0, sharpness: 5000, shake: 5 };
 
 describe('deriveQualityHint', () => {
   it('returns ready when every score is within range', () => {
