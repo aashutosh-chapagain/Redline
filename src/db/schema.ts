@@ -82,6 +82,8 @@ export const reports = sqliteTable('reports', {
 export const deviceSettings = sqliteTable('device_settings', {
   id: text('id').primaryKey(),
   currentSiteId: text('current_site_id').references(() => sites.id),
+  autoCaptureEnabled: integer('auto_capture_enabled', { mode: 'boolean' }).notNull().default(true),
+  autoCaptureArmingMs: integer('auto_capture_arming_ms').notNull().default(5000),
 });
 
 export const photos = sqliteTable('photos', {

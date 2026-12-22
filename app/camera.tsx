@@ -20,17 +20,22 @@ import {
   QUALITY_HINT_LABELS,
   type QualityHint,
 } from '@/features/camera/qualityHint';
+import { useAutoCapture } from '@/features/camera/useAutoCapture';
+import { useAutoCaptureSetting } from '@/features/camera/useAutoCaptureSetting';
 
 const MAX_PHOTOS = 5;
+const CAPTURED_FLASH_MS = 1200;
 
 export default function CameraScreen() {
   const router = useRouter();
   const { reportId } = useLocalSearchParams<{ reportId: string }>();
   const { photos, addFromGallery, addFromCapture, canAddMore } = usePhotosForReport(reportId);
   const { hasPermission, requestPermission } = useCameraPermission();
+  const { enabled: autoCaptureEnabled, armingMs: autoCaptureArmingMs } = useAutoCaptureSetting();
   const device = useCameraDevice('back');
   const [capturing, setCapturing] = useState(false);
   const [hint, setHint] = useState<QualityHint>('hold-still');
+  const [justCaptured, setJustCaptured] = useState(false);
 
   useEffect(() => {
     if (!hasPermission) {
@@ -40,6 +45,9 @@ export default function CameraScreen() {
 
   const photoOutput = usePhotoOutput();
   const hintValue = useSharedValue<QualityHint>('hold-still');
+  // TEMPORARY for US-09 threshold tuning — remove once real cutoffs are set
+  // in qualityHint.ts from scores logged on this phone.
+  const lastLogTimeValue = useSharedValue(0);
 
   const frameOutput = useFrameOutput({
     targetResolution: CommonResolutions.VGA_4_3,
@@ -49,6 +57,13 @@ export default function CameraScreen() {
       'worklet';
       const scores = PhotoQualityAnalyzer.analyze(frame);
       hintValue.value = deriveQualityHint(scores);
+
+      const now = Date.now();
+      if (now - lastLogTimeValue.value > 1000) {
+        lastLogTimeValue.value = now;
+        console.log('[quality-tuning]', JSON.stringify(scores));
+      }
+
       frame.dispose();
     },
   });
@@ -62,7 +77,7 @@ export default function CameraScreen() {
     },
   );
 
-  const handleCapture = async () => {
+  const performCapture = async (navigateBack: boolean) => {
     if (capturing || !canAddMore) {
       return;
     }
@@ -74,11 +89,29 @@ export default function CameraScreen() {
         { path: photo.filePath, width: photo.width, height: photo.height },
         hint !== 'ready',
       );
-      router.back();
+      if (navigateBack) {
+        router.back();
+      } else {
+        // Auto-capture stays on screen — closing it mid-framing would be
+        // more surprising than the capture itself. The flash plus the
+        // photo-count header update are the worker's cue to check/delete it
+        // from the report form if it fired on the wrong thing.
+        setJustCaptured(true);
+        setTimeout(() => setJustCaptured(false), CAPTURED_FLASH_MS);
+      }
     } finally {
       setCapturing(false);
     }
   };
+
+  const handleManualCapture = () => performCapture(true);
+
+  useAutoCapture({
+    hint,
+    enabled: autoCaptureEnabled && canAddMore && !capturing,
+    armingMs: autoCaptureArmingMs,
+    onCapture: () => performCapture(false),
+  });
 
   const handlePickFromGallery = async () => {
     await addFromGallery();
@@ -134,6 +167,12 @@ export default function CameraScreen() {
           <View style={styles.headerButton} />
         </View>
 
+        {justCaptured && (
+          <View style={styles.capturedBanner} pointerEvents="none">
+            <Text style={styles.capturedBannerText}>Captured</Text>
+          </View>
+        )}
+
         <View style={styles.frameGuide} pointerEvents="none">
           <View style={[styles.hintPill, hint === 'ready' && styles.hintPillReady]}>
             <Text style={styles.hintText}>{QUALITY_HINT_LABELS[hint]}</Text>
@@ -154,7 +193,7 @@ export default function CameraScreen() {
             </Pressable>
 
             <Pressable
-              onPress={handleCapture}
+              onPress={handleManualCapture}
               disabled={capturing || !canAddMore}
               accessibilityRole="button"
               accessibilityLabel="Take photo"
@@ -211,6 +250,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: { fontSize: 16, fontWeight: '700', color: '#fff' },
+  capturedBanner: {
+    alignSelf: 'center',
+    marginTop: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(34,197,94,0.9)',
+  },
+  capturedBannerText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '700',
+  },
   frameGuide: {
     position: 'absolute',
     top: 72,

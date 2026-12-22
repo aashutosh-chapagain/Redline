@@ -1,0 +1,1 @@
+ALTER TABLE `device_settings` ADD `auto_capture_arming_ms` integer DEFAULT 5000 NOT NULL;

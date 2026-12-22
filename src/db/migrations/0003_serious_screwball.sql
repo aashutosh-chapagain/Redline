@@ -1,0 +1,1 @@
+ALTER TABLE `device_settings` ADD `auto_capture_enabled` integer DEFAULT true NOT NULL;
