@@ -1,6 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,7 +15,7 @@ import { INSPECTION_RESULTS, type InspectionResult } from '@/db/types';
 import { useCurrentSession } from '@/features/auth/useCurrentSession';
 import { useInspectionForm } from '@/features/reports/inspection/useInspectionForm';
 import { startIncidentFromInspection } from '@/features/reports/inspection/startIncidentFromInspection';
-import { usePhotosForReport } from '@/features/reports/shared/usePhotosForReport';
+import { PhotoRow } from '@/features/reports/shared/PhotoRow';
 
 const INSPECTION_RESULT_LABELS: Record<InspectionResult, string> = {
   no_issues: 'No issues',
@@ -42,7 +41,6 @@ export default function InspectionReportScreen() {
     errors,
     submit,
   } = useInspectionForm(id);
-  const { photos, addFromGallery, canAddMore } = usePhotosForReport(reportId);
 
   const handleSubmit = async () => {
     const result = await submit();
@@ -159,30 +157,7 @@ export default function InspectionReportScreen() {
             accessibilityLabel="Location"
           />
 
-          <Text style={styles.label}>Photos ({photos.length}) of 5</Text>
-          <View style={styles.photoRow}>
-            {photos.map((photo) => (
-              <Image key={photo.id} source={{ uri: photo.localUri }} style={styles.photoThumb} />
-            ))}
-            <Pressable
-              onPress={() => router.push({ pathname: '/camera', params: { reportId } })}
-              disabled={!canAddMore}
-              accessibilityRole="button"
-              accessibilityLabel="Take photo"
-              style={[styles.secondaryAction, !canAddMore && styles.secondaryActionDisabled]}
-            >
-              <Text style={styles.secondaryActionText}>Take photo</Text>
-            </Pressable>
-            <Pressable
-              onPress={addFromGallery}
-              disabled={!canAddMore}
-              accessibilityRole="button"
-              accessibilityLabel="Add from gallery"
-              style={[styles.secondaryAction, !canAddMore && styles.secondaryActionDisabled]}
-            >
-              <Text style={styles.secondaryActionText}>From gallery</Text>
-            </Pressable>
-          </View>
+          <PhotoRow reportId={reportId} />
 
           <Pressable
             onPress={handleSubmit}
@@ -259,20 +234,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     textAlignVertical: 'top',
   },
-  photoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
-  photoThumb: { width: 72, height: 72, borderRadius: 8 },
-  secondaryAction: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: colors.text,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-    paddingHorizontal: 16,
-  },
-  secondaryActionDisabled: { opacity: 0.4 },
-  secondaryActionText: { color: colors.text, fontSize: 16, fontWeight: '700' },
   primaryAction: {
     minHeight: 48,
     backgroundColor: colors.primary,
