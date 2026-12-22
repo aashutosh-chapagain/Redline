@@ -1,16 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Camera,
+  CommonResolutions,
   useCameraDevice,
   useCameraPermission,
-  type PhotoFile,
+  useFrameOutput,
+  usePhotoOutput,
 } from 'react-native-vision-camera';
+import { PhotoQualityAnalyzer } from 'react-native-photo-quality-analyzer';
+import { runOnJS, useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '@/lib/theme';
 import { usePhotosForReport } from '@/features/reports/shared/usePhotosForReport';
+import {
+  deriveQualityHint,
+  QUALITY_HINT_LABELS,
+  type QualityHint,
+} from '@/features/camera/qualityHint';
 
 const MAX_PHOTOS = 5;
 
@@ -20,8 +29,8 @@ export default function CameraScreen() {
   const { photos, addFromGallery, addFromCapture, canAddMore } = usePhotosForReport(reportId);
   const { hasPermission, requestPermission } = useCameraPermission();
   const device = useCameraDevice('back');
-  const camera = useRef<Camera>(null);
   const [capturing, setCapturing] = useState(false);
+  const [hint, setHint] = useState<QualityHint>('hold-still');
 
   useEffect(() => {
     if (!hasPermission) {
@@ -29,15 +38,42 @@ export default function CameraScreen() {
     }
   }, [hasPermission, requestPermission]);
 
+  const photoOutput = usePhotoOutput();
+  const hintValue = useSharedValue<QualityHint>('hold-still');
+
+  const frameOutput = useFrameOutput({
+    targetResolution: CommonResolutions.VGA_4_3,
+    pixelFormat: 'yuv',
+    enablePreviewSizedOutputBuffers: true,
+    onFrame(frame) {
+      'worklet';
+      const scores = PhotoQualityAnalyzer.analyze(frame);
+      hintValue.value = deriveQualityHint(scores);
+      frame.dispose();
+    },
+  });
+
+  useAnimatedReaction(
+    () => hintValue.value,
+    (current: QualityHint, previous: QualityHint | null) => {
+      if (current !== previous) {
+        runOnJS(setHint)(current);
+      }
+    },
+  );
+
   const handleCapture = async () => {
-    if (!camera.current || capturing || !canAddMore) {
+    if (capturing || !canAddMore) {
       return;
     }
 
     setCapturing(true);
     try {
-      const photo: PhotoFile = await camera.current.takePhoto();
-      await addFromCapture(photo);
+      const photo = await photoOutput.capturePhotoToFile({}, {});
+      await addFromCapture(
+        { path: photo.filePath, width: photo.width, height: photo.height },
+        hint !== 'ready',
+      );
       router.back();
     } finally {
       setCapturing(false);
@@ -76,11 +112,10 @@ export default function CameraScreen() {
   return (
     <View style={styles.flex}>
       <Camera
-        ref={camera}
         style={StyleSheet.absoluteFill}
         device={device}
         isActive={true}
-        photo={true}
+        outputs={[photoOutput, frameOutput]}
       />
 
       <SafeAreaView style={styles.overlay}>
@@ -99,7 +134,11 @@ export default function CameraScreen() {
           <View style={styles.headerButton} />
         </View>
 
-        <View style={styles.frameGuide} pointerEvents="none" />
+        <View style={styles.frameGuide} pointerEvents="none">
+          <View style={[styles.hintPill, hint === 'ready' && styles.hintPillReady]}>
+            <Text style={styles.hintText}>{QUALITY_HINT_LABELS[hint]}</Text>
+          </View>
+        </View>
 
         <View style={styles.bottomBar}>
           {!canAddMore && <Text style={styles.limitText}>Photo limit reached (5)</Text>}
@@ -182,6 +221,22 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: 'rgba(255,255,255,0.4)',
     borderRadius: 12,
+    alignItems: 'center',
+    paddingTop: 12,
+  },
+  hintPill: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+  },
+  hintPillReady: {
+    backgroundColor: 'rgba(34,197,94,0.85)',
+  },
+  hintText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '700',
   },
   bottomBar: {
     alignItems: 'center',
