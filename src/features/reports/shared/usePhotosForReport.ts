@@ -72,10 +72,15 @@ export function usePhotosForReport(reportId: string) {
     [photoList.length, reportId],
   );
 
+  const deletePhoto = useCallback(async (photoId: string) => {
+    await db.delete(photos).where(eq(photos.id, photoId));
+  }, []);
+
   return {
     photos: photoList,
     addFromGallery,
     addFromCapture,
+    deletePhoto,
     canAddMore: photoList.length < MAX_PHOTOS,
   };
 }

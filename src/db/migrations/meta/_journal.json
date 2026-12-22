@@ -22,6 +22,20 @@
       "when": 1796714755644,
       "tag": "0002_daily_chimera",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797925952055,
+      "tag": "0003_serious_screwball",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797927124510,
+      "tag": "0004_ordinary_shape",
+      "breakpoints": true
     }
   ]
 }

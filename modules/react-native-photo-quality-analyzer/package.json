@@ -1,0 +1,21 @@
+{
+  "name": "react-native-photo-quality-analyzer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Native frame processor plugin that scores camera frames for brightness, blur and shake (US-09 to US-11)",
+  "license": "UNLICENSED",
+  "author": "Aashutosh Chapagain",
+  "homepage": "https://github.com/aashutosh-chapagain/Redline",
+  "main": "src/index.ts",
+  "react-native": "src/index.ts",
+  "source": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "codegen": "nitrogen --logLevel=\"debug\""
+  },
+  "peerDependencies": {
+    "react-native-nitro-modules": "*",
+    "react-native-vision-camera": "*"
+  }
+}
